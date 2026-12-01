@@ -234,3 +234,9 @@ tbody tr:hover {
         margin-bottom: 5px;
     }
 }
+.error {
+    background-color: #3d1616;
+    color: #ff7777;
+    padding: 15px;
+    border-radius: 5px;
+}

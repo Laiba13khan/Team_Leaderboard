@@ -5,41 +5,88 @@ import Leaderboard from './components/Leaderboard';
 import AddTeam from './components/AddTeam';
 import './App.css';
 
+const API_URL = "http://localhost:3001/api/teams";
+
 function App() {
 
-const [teams, setTeams] = useState(() => {
+    const [teams, setTeams] = useState([]);
+    const [error, setError] = useState("");
 
-    const savedTeams = localStorage.getItem("teams");
+    // Retrieve teams from the database
+    async function fetchTeams() {
+        try {
+            const response = await fetch(API_URL);
 
-    if (savedTeams) {
-        return JSON.parse(savedTeams);
+            if (!response.ok) {
+                throw new Error("Could not retrieve teams");
+            }
+
+            const data = await response.json();
+            setTeams(data);
+            setError("");
+        } catch (error) {
+            setError(error.message);
+        }
     }
 
-    return [
-        { id: 1, name: "Team A", players: 4, score: 120 },
-        { id: 2, name: "Team B", players: 3, score: 95 },
-        { id: 3, name: "Team C", players: 4, score: 150 },
-        { id: 4, name: "Team D", players: 2, score: 80 }
-    ];
-});
-  useEffect(() => {
-      localStorage.setItem("teams", JSON.stringify(teams));
-  }, [teams]);
+    // Load teams when the application starts
+    useEffect(() => {
+        fetchTeams();
+    }, []);
 
-    function addTeam(newTeam) {
-        setTeams([...teams, newTeam]);
+    // Add a new team
+    async function addTeam(newTeam) {
+        try {
+            const response = await fetch(API_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(newTeam)
+            });
+
+            if (!response.ok) {
+                throw new Error("Could not add team");
+            }
+
+            await fetchTeams();
+        } catch (error) {
+            setError(error.message);
+        }
     }
 
-    function updateScore(id) {
-        setTeams(teams.map(team =>
-            team.id === id
-                ? { ...team, score: team.score + 10 }
-                : team
-        ));
+    // Update team score
+    async function updateScore(id) {
+        try {
+            const response = await fetch(`${API_URL}/${id}`, {
+                method: "PUT"
+            });
+
+            if (!response.ok) {
+                throw new Error("Could not update score");
+            }
+
+            await fetchTeams();
+        } catch (error) {
+            setError(error.message);
+        }
     }
 
-    function deleteTeam(id) {
-        setTeams(teams.filter(team => team.id !== id));
+    // Delete a team
+    async function deleteTeam(id) {
+        try {
+            const response = await fetch(`${API_URL}/${id}`, {
+                method: "DELETE"
+            });
+
+            if (!response.ok) {
+                throw new Error("Could not delete team");
+            }
+
+            await fetchTeams();
+        } catch (error) {
+            setError(error.message);
+        }
     }
 
     return (
@@ -49,6 +96,8 @@ const [teams, setTeams] = useState(() => {
             <main>
                 <h1>Welcome to the Team Leaderboard</h1>
                 <p>Track your team's progress and achievements.</p>
+
+                {error && <p className="error">{error}</p>}
 
                 <Dashboard teams={teams} />
 
